@@ -39,6 +39,17 @@ unlock.clearMessage()             // after showing the message
 
 `UnlockMessage` and `PriceProblem` are codes; the app maps each to its own text.
 
+In SwiftUI, the purchase sheet comes from the view that shows the button (`import StoreKit` for the key):
+
+```swift
+@Environment(\.purchase) private var purchase
+// …
+Button(unlock.state.price ?? "…") {
+    Task { await unlock.buy(using: { try await purchase($0) }) }
+}
+.disabled(!unlock.state.canBuy)
+```
+
 ### Including it in an app (XcodeGen)
 
 Until this repository has a remote, as a local package next to the app's repository:

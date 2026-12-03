@@ -48,7 +48,7 @@ Kurz: Das neue Repo `~/Work/Projects/apps/tearoom-ios-kit` enthält ein Swift-Pa
 
 - Ein früher Lauf hing an einem Stream-Test ohne eigene Frist. Der Test wartet jetzt über die Beobachtung mit Frist, und `scripts/check-full` setzt je Test 60 Sekunden als Obergrenze.
 
-- Auflösbar aus einem frischen Klon geprüft: siehe unten.
+- **Auflösbar aus einem frischen Klon:** Klon des Repos im Scratchpad, dann (a) ein SwiftPM-Paket mit `.package(url: "file://…", from: "0.1.0")`: löst auf `0.1.0` auf und baut; (b) eine XcodeGen-App wie Weatherfold mit `path: ../../tearoom-ios-kit` und `@Environment(\.purchase)` in einer SwiftUI-Ansicht: baut für den iOS-Simulator. Danach gelöscht.
 
 Simulator: Die beiden zuvor laufenden Simulatoren hatten andere Sitzungen heruntergefahren, das noch laufende iPhone 18 Pro Max war von einer anderen Sitzung belegt. Ich habe das iPhone 17e (schon früher benutzt, nicht frisch) mit offenem DeviceHub gestartet und am Ende wieder heruntergefahren. DeviceHub blieb offen, weil der Simulator der anderen Sitzung noch lief.
 
