@@ -70,7 +70,7 @@ Simulator: Die beiden zuvor laufenden Simulatoren hatten andere Sitzungen herunt
 
 - StoreKit-Tests in einer leeren Host-App (`TestHost/`, XcodeGen, `.xcodeproj` nicht eingecheckt), weil `swift test` und das Paket-Schema bei der ersten StoreKitTest-Sitzung hängen. ADR-0004.
 
-- Tags mit `v` vorn (`v0.1.0`), wie im Auftrag; SwiftPM erkennt sie als Version.
+- Tags mit `v` vorn (`v0.1.0`), wie im Auftrag; SwiftPM erkennt sie als Version. Den Tag habe ich nach einem reinen Doku-Commit (SwiftUI-Hinweis im README, Testergebnisse hier) einmal versetzt; er war nirgends veröffentlicht.
 
 - ADR-0002 bis 0004 stehen auf „Proposed“; ADR-0001 ist für Repo und Zweck „Accepted“ (F7 a), für die Details „Proposed“. Nach der globalen Regel sind das offene Punkte vor dem ersten Release.
 
