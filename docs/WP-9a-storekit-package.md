@@ -4,7 +4,7 @@ Session: WP-9a StoreKit-Paket für Weatherfold · 3. Dezember 2026
 
 ## WP-9a: Das Swift-Paket für den einmaligen Pro-Kauf
 
-Kurz: Das neue Repo `~/Work/Projects/apps/tearoom-ios-kit` enthält ein Swift-Paket mit der Bibliothek `TearoomUnlock`. Sie übernimmt Dahlias Prüf- und Abgleichsregeln für den Pro-Kauf samt Kaufablauf, die Produkt-ID kommt von der App, Speicherung, App Group, Texte und Widget-Regeln bleiben in der App. Getestet mit StoreKitTest im Simulator, Tag `v0.1.0`, kein Remote. Dahlia und Weatherfold sind unverändert.
+Kurz: Das neue Repo `~/Work/Projects/apps/tearoom-ios-kit` enthält ein Swift-Paket mit der Bibliothek `TearoomUnlock`. Sie übernimmt Dahlias Prüf- und Abgleichsregeln für den Pro-Kauf samt Kaufablauf, die Produkt-ID kommt von der App, Speicherung, App Group, Texte und Widget-Regeln bleiben in der App. Getestet mit StoreKitTest im Simulator, Tag `v0.1.0`, öffentlich auf GitHub (F1). Dahlia und Weatherfold sind unverändert.
 
 ### Was gebaut ist
 
@@ -30,7 +30,7 @@ Kurz: Das neue Repo `~/Work/Projects/apps/tearoom-ios-kit` enthält ein Swift-Pa
 
 4. **Speicherung bleibt in der App.** Die App gibt ihren gespeicherten Wert als `lastVerified` hinein und schreibt `state.purchased` aus dem Stream in ihre Datei, ihr App-Group-Merkmal und lädt danach die Widgets neu. Das Beispiel steht im README.
 
-5. **Einbindung in Weatherfold.** Über XcodeGen als lokaler Pfad (`path: ../../tearoom-ios-kit` aus `weatherfold/ios`), Produkt `TearoomUnlock`. Ein Tag greift erst mit einem Remote (`url:` plus `from: 0.1.0`), siehe F1.
+5. **Einbindung in Weatherfold.** Über XcodeGen mit `url: https://github.com/morja/tearoom-ios-kit` und `from: 0.1.0`, Produkt `TearoomUnlock` (F1). Zum Ausprobieren einer ungetaggten Änderung zeigt die App vorübergehend auf `path: ../../tearoom-ios-kit`.
 
 6. **Hinweis für Dahlias Umstieg** steht im README unter „Switching Dahlia“: Paket einbinden, `ProStore` um `OneTimeUnlock` legen, Stream in `ProCache` und App-Group-Merkmal spiegeln, Codes abbilden, `resumed()` und `ProPolicy.swift` streichen, Screenshot-Hilfen bleiben in Dahlia, `DahliaStoreTests` schrumpfen aufs Spiegeln.
 
@@ -70,17 +70,17 @@ Simulator: Die beiden zuvor laufenden Simulatoren hatten andere Sitzungen herunt
 
 - StoreKit-Tests in einer leeren Host-App (`TestHost/`, XcodeGen, `.xcodeproj` nicht eingecheckt), weil `swift test` und das Paket-Schema bei der ersten StoreKitTest-Sitzung hängen. ADR-0004.
 
-- Tags mit `v` vorn (`v0.1.0`), wie im Auftrag; SwiftPM erkennt sie als Version. Den Tag habe ich nach einem reinen Doku-Commit (SwiftUI-Hinweis im README, Testergebnisse hier) einmal versetzt; er war nirgends veröffentlicht.
+- Tags mit `v` vorn (`v0.1.0`), wie im Auftrag; SwiftPM erkennt sie als Version. Den Tag habe ich vor dem ersten Push zweimal auf einen späteren Commit versetzt (Doku, dann LICENSE und die Entscheidungen F1 bis F3); der Code ist unverändert, und vorher war der Tag nirgends veröffentlicht.
 
 - ADR-0002 bis 0004 stehen auf „Proposed“; ADR-0001 ist für Repo und Zweck „Accepted“ (F7 a), für die Details „Proposed“. Nach der globalen Regel sind das offene Punkte vor dem ersten Release.
 
-### Offene Fragen
+### Entschieden am 3. Dezember 2026
 
-F1. **Wo liegt das Repo?** (a) Öffentlich auf GitHub wie `tearoom-android-kit`, Apache-2.0; Weatherfold und das öffentliche Dahlia-Repo lösen es dann über eine URL und einen Tag auf. (b) Privat; dann bleibt es beim lokalen Pfad, und ein frischer Checkout von Weatherfold oder Dahlia baut die iPhone-App nur mit dem Kit daneben. Empfehlung: (a), weil Dahlias Repo öffentlich ist und der Code keine Geheimnisse enthält. Bis dahin nutzt Weatherfold den lokalen Pfad.
+F1. **Wo liegt das Repo?** Entschieden (Mathis, „F1 a“): (a) öffentlich auf GitHub wie `tearoom-android-kit`, Apache-2.0, `github.com/morja/tearoom-ios-kit`. Apps binden es über URL und Tag ein (`from: 0.1.0`); der lokale Pfad dient nur noch zum Ausprobieren einer ungetaggten Änderung. Umgesetzt: LICENSE, ADR-0001, README und AGENTS.md angepasst, Repo angelegt, `main` und `v0.1.0` gepusht.
 
-F2. **ADRs annehmen?** ADR-0002 (Ablauf im Paket, Speicherung in der App), ADR-0003 (Familien-Testnaht) und ADR-0004 (wo die Tests laufen) stehen auf „Proposed“. Empfehlung: annehmen, wenn Weatherfold WP-9b ohne Änderung am Paket durchläuft.
+F2. **ADRs annehmen?** Entschieden (Mathis, „wie empfohlen“): ADR-0002 bis 0004 und die Details von ADR-0001 werden angenommen, sobald Weatherfolds Einbindung (WP-9b) ohne Änderung am Paket durchläuft. Bis dahin „Proposed“, mit diesem Vermerk im ADR-Verzeichnis.
 
-F3. **`TearoomLooks` später hierher?** Das Android-Kit hat schon ein Swift-Paket (`apple/TearoomLooks`, dessen ADR-0012). Empfehlung: vorerst dort lassen und erst entscheiden, wenn eine zweite iPhone-App es braucht.
+F3. **`TearoomLooks` später hierher?** Entschieden (Mathis, „wie empfohlen“): bleibt im Android-Kit; entschieden wird, wenn eine zweite iPhone-App es braucht. Vermerkt in ADR-0001.
 
 ### Was ein Agent nicht prüfen konnte
 

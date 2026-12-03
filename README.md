@@ -1,6 +1,7 @@
 # tearoom-ios-kit
 
 Small shared Swift libraries for the tearoom.one iPhone apps. One Swift package, iOS 26, no external packages.
+Apache License 2.0, see [LICENSE](LICENSE).
 
 | Library | What it does |
 |---|---|
@@ -52,12 +53,11 @@ Button(unlock.state.price ?? "…") {
 
 ### Including it in an app (XcodeGen)
 
-Until this repository has a remote, as a local package next to the app's repository:
-
 ```yaml
 packages:
   TearoomIOSKit:
-    path: ../../tearoom-ios-kit      # from the app's ios/ folder
+    url: https://github.com/morja/tearoom-ios-kit
+    from: 0.1.0
 targets:
   MyApp:
     dependencies:
@@ -65,7 +65,8 @@ targets:
         product: TearoomUnlock
 ```
 
-With a remote, `url:` and `from: 0.1.0` instead of `path:`, so a fresh checkout resolves a tag.
+To try an untagged change of the kit in an app, point the package at the local checkout for that run
+(`path: ../../tearoom-ios-kit` from the app's `ios/` folder) and go back to the tag before committing the app.
 
 ### Mirroring the state
 
@@ -106,8 +107,7 @@ Dahlia keeps its own `ProStore` and `ProPolicy` for now (ADR-0001). A separate c
   has no way to fake a price or a purchase, so the sheet would read a screenshot value before the kit's state.
 - Move `DahliaStoreTests` to what is left: the mirroring into the cache and the flag. The StoreKit cases and the
   rules now run here; Dahlia's `Config/Dahlia.storekit` stays for the scheme's Run action.
-- Note that Dahlia's repository is public: with a local path, an outside clone cannot build the iPhone app until the
-  kit has a remote.
+- Dahlia's repository is public; with the kit's URL and tag, an outside clone resolves the package on its own.
 
 ## Checks
 

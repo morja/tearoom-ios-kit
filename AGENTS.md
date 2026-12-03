@@ -1,8 +1,8 @@
 # tearoom-ios-kit – rules for agents
 
 Small shared Swift libraries for Mathis' iPhone apps (tearoom.one family), one Swift package at the repository root
-(ADR-0001). Apps include it through XcodeGen, as a local path until the repository has a remote. Decisions live in
-[docs/adr/](docs/adr/README.md); read them before changing behaviour.
+(ADR-0001), public at github.com/morja/tearoom-ios-kit under Apache-2.0. Apps include it through XcodeGen by URL and
+tag. Decisions live in [docs/adr/](docs/adr/README.md); read them before changing behaviour.
 
 ## Libraries
 
@@ -34,4 +34,5 @@ Small shared Swift libraries for Mathis' iPhone apps (tearoom.one family), one S
 - `scripts/check` – build and the pure rules on the Mac (`swift test`), in the Git hook.
 - `scripts/check-full` – the above plus the StoreKit flow tests on a booted iOS simulator, before every tag.
 
-Committing, merging and pushing follow the global rules. There is no remote yet; agents never add one.
+Committing, merging and pushing follow the global rules. The repository is public: a pushed tag is a release that
+apps resolve, so tags are pushed only after `scripts/check-full` is green.

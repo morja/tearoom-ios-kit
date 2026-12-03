@@ -12,3 +12,5 @@ Format: `- **What** · For what and why · Alternative without approval · Recom
 ## Approved
 
 23 November 2026: the repository and `TearoomUnlock` (Weatherfold IOS-1, F7 a, approval A6).
+
+3 December 2026: public hosting at github.com/morja/tearoom-ios-kit under Apache-2.0 (WP-9a, F1 a).
