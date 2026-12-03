@@ -1,0 +1,37 @@
+#!/bin/sh
+# Full check (before a tag): the fast check, then the StoreKit flow tests hosted in an empty app on an iOS simulator
+# (ADR-0004). Never boots a simulator: it takes SIMULATOR=<udid>, or the first booted iPhone that no other
+# `xcodebuild test` is using.
+set -eu
+root=$(cd "$(dirname "$0")/.." && pwd)
+
+"$root/scripts/check"
+
+# Pick a booted simulator.
+udid=${SIMULATOR:-}
+if [ -z "$udid" ]; then
+    busy=$(ps -axo args= | grep -o 'destination id=[0-9A-F-]*' | cut -d= -f2 | sort -u || true)
+    for candidate in $(xcrun simctl list devices booted | grep -o '[0-9A-F]\{8\}-[0-9A-F-]\{27\}'); do
+        if ! echo "$busy" | grep -q "$candidate"; then
+            udid=$candidate
+            break
+        fi
+    done
+fi
+if [ -z "$udid" ]; then
+    echo "No free booted simulator. Open one with a window (DeviceHub) or pass SIMULATOR=<udid>." >&2
+    exit 1
+fi
+
+# Generate the test host and run the flow tests; derived data stays out of the repository.
+derived=${DERIVED_DATA:-"${TMPDIR:-/tmp}/tearoom-ios-kit-derived"}
+xcodegen generate --quiet --spec "$root/TestHost/project.yml" --project "$root/TestHost"
+xcodebuild test \
+    -project "$root/TestHost/UnlockTestHost.xcodeproj" \
+    -scheme UnlockFlowTests \
+    -destination "id=$udid" \
+    -derivedDataPath "$derived" \
+    -test-timeouts-enabled YES \
+    -default-test-execution-time-allowance 60 \
+    -maximum-test-execution-time-allowance 60 \
+    -quiet

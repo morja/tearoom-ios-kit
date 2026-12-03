@@ -1,0 +1,60 @@
+{
+  "identifier" : "7E3B2A91",
+  "nonRenewingSubscriptions" : [
+
+  ],
+  "products" : [
+    {
+      "displayPrice" : "1.99",
+      "familyShareable" : true,
+      "internalID" : "7100000001",
+      "localizations" : [
+        {
+          "description" : "Test product of tearoom-ios-kit.",
+          "displayName" : "Kit Pro",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "one.tearoom.kit.test.pro",
+      "referenceName" : "Kit Pro",
+      "type" : "NonConsumable"
+    },
+    {
+      "displayPrice" : "0.99",
+      "familyShareable" : false,
+      "internalID" : "7100000002",
+      "localizations" : [
+        {
+          "description" : "Another product of the same app, which never unlocks Pro.",
+          "displayName" : "Kit Other",
+          "locale" : "en_US"
+        }
+      ],
+      "productID" : "one.tearoom.kit.test.other",
+      "referenceName" : "Kit Other",
+      "type" : "NonConsumable"
+    }
+  ],
+  "settings" : {
+    "_applicationInternalID" : "7100000000",
+    "_askToBuyEnabled" : false,
+    "_billingGracePeriodEnabled" : false,
+    "_billingIssuesEnabled" : false,
+    "_disableDialogs" : false,
+    "_failTransactionsEnabled" : false,
+    "_locale" : "de",
+    "_renewalBillingIssuesEnabled" : false,
+    "_storefront" : "DEU",
+    "_storeKitErrors" : [
+
+    ],
+    "_timeRate" : 0
+  },
+  "subscriptionGroups" : [
+
+  ],
+  "version" : {
+    "major" : 4,
+    "minor" : 0
+  }
+}
