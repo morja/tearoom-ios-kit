@@ -92,7 +92,7 @@ Danach in Weatherfold (macht die Hauptsitzung): `ios/scripts/check` im Worktree 
 
 - Weatherfolds Commit auf `kit-0.1.1` ohne den Git-Hook (`--no-verify`): Der Hook baut mit `exactVersion: 0.1.1`, und dieser Tag ist auf GitHub noch nicht da. Derselbe Stand lief vorher grün mit dem lokalen Kit als Paketquelle; die Quelle war nur für den Lauf umgestellt und ist nicht committet.
 
-- Die beiden Simulatoren waren aus; ich habe DeviceHub geöffnet, sie dort gestartet und am Ende beide samt DeviceHub wieder beendet.
+- Die beiden Simulatoren waren aus; ich habe DeviceHub geöffnet und sie dort gestartet. Beim Aufräumen habe ich übersehen, dass die WP-11-Sitzung inzwischen das iPhone 17 für Screenshots nutzte: Ich habe es kurz heruntergefahren und DeviceHub beendet, dann sofort DeviceHub wieder geöffnet und das iPhone 17 neu gestartet, und WP-11 Bescheid gegeben (ihr Lauf muss vermutlich wiederholt werden). Das iPhone 17e ist aus; iPhone 17, DeviceHub und WP-11s weitere Simulatoren bleiben für WP-11 an, die sie am Ende herunterfährt.
 
 ### Fragen
 
