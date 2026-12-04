@@ -58,7 +58,7 @@ Button(unlock.state.price ?? "…") {
 packages:
   TearoomIOSKit:
     url: https://github.com/morja/tearoom-ios-kit
-    from: 0.1.0
+    exactVersion: 0.2.0   # pin one tag (ADR-0001)
 targets:
   MyApp:
     dependencies:

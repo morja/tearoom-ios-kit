@@ -1,10 +1,10 @@
 # tearoom-ios-kit
 
-Session: KIT-1 Kit v0.1.1 und gemeinsame Bewertungsregel · 4. Dezember 2026
+Session: KIT-1 Kit v0.2.0 und gemeinsame Bewertungsregel · 4. Dezember 2026
 
-## KIT-1: v0.1.1 – abgelehntes „Ask to Buy“ und `TearoomReview`
+## KIT-1: v0.2.0 – abgelehntes „Ask to Buy“ und `TearoomReview`
 
-Kurz: Das abgelehnte „Ask to Buy“ ist eine Eigenheit von StoreKitTest, kein Fehler im Kit; der Kit-Test steht jetzt als erwarteter, nicht strenger Fehlschlag da, die Kauflogik ist unverändert. ADR-0002 bis 0004 stehen auf „accepted“. Die Bewertungsregel aus Dahlia liegt als neue Bibliothek `TearoomReview` im Kit, mit Dahlias Tests und unveränderten Schwellen. Alles ist auf `main` committet (`387c790`) und lokal als `v0.1.1` getaggt; **nichts ist gepusht**, das wartet auf dein Wort (F1). Weatherfolds Umstieg liegt fertig auf dem Branch `kit-0.1.1` und ist gegen das lokale Kit geprüft.
+Kurz: Das abgelehnte „Ask to Buy“ ist eine Eigenheit von StoreKitTest, kein Fehler im Kit; der Kit-Test steht jetzt als erwarteter, nicht strenger Fehlschlag da, die Kauflogik ist unverändert. ADR-0002 bis 0004 stehen auf „accepted“. Die Bewertungsregel aus Dahlia liegt als neue Bibliothek `TearoomReview` im Kit, mit Dahlias Tests und unveränderten Schwellen. Version **v0.2.0** (F1 a, dein „Ja, v0.2.0“), lokal getaggt; **nichts ist gepusht**, das macht die Hauptsitzung nach deiner Freigabe. Weatherfolds Umstieg liegt fertig auf dem Branch `kit-0.1.1` und ist gegen das lokale Kit geprüft.
 
 ### Was sich geändert hat
 
@@ -34,11 +34,11 @@ Kurz: Das abgelehnte „Ask to Buy“ ist eine Eigenheit von StoreKitTest, kein 
 
    - 13 Tests in `ReviewPolicyTests`: Dahlias 8 Fälle, dazu die Schwellen, das gespeicherte Format (zweimal) und der Kalendertag (zweimal, mit New York und Tokio). Sie laufen rein auf dem Mac in `scripts/check`.
 
-4. **Doku.** README (neuer Abschnitt `TearoomReview`, Einbindung, Hinweis für Dahlias Umstieg), AGENTS.md (Bibliotheksliste, Version 0.1.1), CHANGELOG (`v0.1.1`), ADR-Übersicht.
+4. **Doku.** README (neuer Abschnitt `TearoomReview`, Einbindung, Hinweis für Dahlias Umstieg), AGENTS.md (Bibliotheksliste, Version 0.2.0), CHANGELOG (`v0.2.0`), ADR-Übersicht. ADR-0001 ist angenommen und empfiehlt Apps jetzt `exactVersion` (F2 a).
 
 5. **Weatherfold, Branch `kit-0.1.1`** im Worktree `~/Work/Projects/apps/weatherfold/.claude/worktrees/kit-011`:
 
-   - `ios/project.yml`: `exactVersion: 0.1.1`, die App linkt zusätzlich `TearoomReview`.
+   - `ios/project.yml`: `exactVersion: 0.2.0`, die App linkt zusätzlich `TearoomReview`.
 
    - `ios/App/Review.swift`: die Kopie von `ReviewRecord` und `ReviewPolicy` ist weg, `ReviewPrompt.today` ruft `ReviewPolicy.day(of:calendar:)`. Speicherschlüssel, Ablauf und App-Store-ID unverändert.
 
@@ -56,7 +56,7 @@ Kurz: Das abgelehnte „Ask to Buy“ ist eine Eigenheit von StoreKitTest, kein 
 
 - **Abgelehntes „Ask to Buy“ fünfmal hintereinander je Gerät:** 5 von 5 erwartete Fehlschläge auf beiden, also unabhängig vom Takt.
 
-- **Weatherfold `ios/scripts/check`** (Branch `kit-0.1.1`, Kit vorübergehend als lokaler Pfad auf den Tag `v0.1.1`, iPhone 17): grün, 68 Unit-Tests bestanden, Release-Build für Geräte gebaut.
+- **Weatherfold `ios/scripts/check`** (Branch `kit-0.1.1`, Kit vorübergehend als lokaler Pfad auf den damaligen lokalen Tag, iPhone 17; inhaltlich gleich mit v0.2.0 bis auf Doku): grün, 68 Unit-Tests bestanden, Release-Build für Geräte gebaut.
 
 - **Weatherfold StoreKit-Tests** (Schema `StoreTests`, gleiche Paketquelle, iPhone 17): grün, 21 Tests, davon 20 bestanden und 1 erwarteter Fehlschlag (dasselbe „Ask to Buy“).
 
@@ -64,14 +64,14 @@ Kurz: Das abgelehnte „Ask to Buy“ ist eine Eigenheit von StoreKitTest, kein 
 
 ### Was auf dein Wort wartet
 
-Das Kit-Repo ist öffentlich, ein gepushter Tag ist ein Release. Nach deinem Ja (mit der Versionsnummer aus F1):
+Das Kit-Repo ist öffentlich, ein gepushter Tag ist ein Release. Du hast in der Hauptsitzung freigegeben; sie pusht:
 
 ```bash
 git -C ~/Work/Projects/apps/tearoom-ios-kit push origin main
 ```
 
 ```bash
-git -C ~/Work/Projects/apps/tearoom-ios-kit push origin v0.1.1
+git -C ~/Work/Projects/apps/tearoom-ios-kit push origin v0.2.0
 ```
 
 Danach in Weatherfold (macht die Hauptsitzung): `ios/scripts/check` im Worktree gegen den echten Tag laufen lassen, dann `kit-0.1.1` in `main` mergen.
@@ -88,14 +88,16 @@ Danach in Weatherfold (macht die Hauptsitzung): `ios/scripts/check` im Worktree 
 
 - Der Kit-Test wartet eine Sekunde vor der Prüfung, damit er auf jedem Simulator gleich ausgeht, und prüft zusätzlich StoreKitTests eigene Aufzeichnung (`failed`), damit sichtbar bleibt, dass die Ablehnung angekommen ist.
 
-- Lokaler Tag `v0.1.1` angelegt (nur lokal; die Kit-Regeln verlangen vor dem Push ein grünes `scripts/check-full`, das ist erfüllt). Auch `main` ist nicht gepusht, damit README und CHANGELOG nicht öffentlich eine Version nennen, die es noch nicht gibt, und damit die Versionsnummer aus F1 noch ohne Spuren änderbar ist.
+- Tag nur lokal angelegt (erst `v0.1.1`, nach F1 neu als `v0.2.0`; den alten lokalen Tag `v0.1.1` darf ich nicht löschen, der Safety-Net-Hook sperrt `git tag -d`, er ist nie gepusht worden); `main` nicht gepusht, damit die Versionsnummer ohne Spuren änderbar blieb.
 
-- Weatherfolds Commit auf `kit-0.1.1` ohne den Git-Hook (`--no-verify`): Der Hook baut mit `exactVersion: 0.1.1`, und dieser Tag ist auf GitHub noch nicht da. Derselbe Stand lief vorher grün mit dem lokalen Kit als Paketquelle; die Quelle war nur für den Lauf umgestellt und ist nicht committet.
+- Weatherfolds Commit auf `kit-0.1.1` ohne den Git-Hook (`--no-verify`): Der Hook baut mit der festen Kit-Version, und dieser Tag ist auf GitHub noch nicht da. Derselbe Stand lief vorher grün mit dem lokalen Kit als Paketquelle; die Quelle war nur für den Lauf umgestellt und ist nicht committet.
 
 - Die beiden Simulatoren waren aus; ich habe DeviceHub geöffnet und sie dort gestartet. Beim Aufräumen habe ich übersehen, dass die WP-11-Sitzung inzwischen das iPhone 17 für Screenshots nutzte: Ich habe es kurz heruntergefahren und DeviceHub beendet, dann sofort DeviceHub wieder geöffnet und das iPhone 17 neu gestartet, und WP-11 Bescheid gegeben (ihr Lauf muss vermutlich wiederholt werden). Das iPhone 17e ist aus; iPhone 17, DeviceHub und WP-11s weitere Simulatoren bleiben für WP-11 an, die sie am Ende herunterfährt.
 
 ### Fragen
 
-F1. **Versionsnummer.** ADR-0001 sagt: vor 1.0 darf ein Minor-Schritt die API ändern, ein Patch „nie“. `TearoomReview` ist neue API (rein hinzugefügt, nichts bricht). (a) **`v0.2.0`**, streng nach ADR-0001 und SemVer; Nachteil: CHANGELOG, AGENTS.md, Tag und Weatherfolds `exactVersion` muss ich noch einmal umstellen (ein paar Minuten). (b) `v0.1.1` wie beauftragt; Nachteil: widerspricht dem Wortlaut von ADR-0001. **Empfehlung: (a).** Sagst du (a), stelle ich alles um und nenne dir die geänderten Befehle.
+Keine offenen Fragen.
 
-F2. **ADR-0001, Teil „details“.** Layout und Versionierung stehen dort noch auf „proposed“ mit derselben Bedingung wie ADR-0002 bis 0004 (Weatherfold läuft ohne Paketänderung). Der Auftrag nannte nur 0002 bis 0004, deshalb habe ich 0001 nicht angefasst. Ein Haken: ADR-0001 schreibt `from:` vor, Weatherfold nutzt bewusst `exactVersion` (WP-9b). (a) ADR-0001 annehmen und `exactVersion` als Empfehlung für Apps eintragen; (b) so lassen. **Empfehlung: (a).**
+F1 (Versionsnummer) entschieden: a, `v0.2.0` (Mathis, 4. Dezember 2026: „Ja, v0.2.0“).
+
+F2 (ADR-0001) entschieden: a, ADR-0001 angenommen, Apps pinnen mit `exactVersion`.

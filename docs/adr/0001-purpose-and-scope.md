@@ -1,9 +1,10 @@
 # ADR-0001 · A separate repository for the iPhone apps' shared Swift code
 
-Status: the repository and its purpose accepted, 23 November 2026 (user decision, Mathis: "Alle Empfehlungen" on
-Weatherfold IOS-1, F7 a and approval A6). Public hosting under Apache-2.0 accepted, 3 December 2026 (user decision,
-Mathis: WP-9a, F1 a). The other details (layout, versioning) proposed, 3 December 2026; to be accepted once
-Weatherfold's integration (WP-9b) runs without a change to the package (WP-9a, F2).
+Status: accepted. The repository and its purpose accepted, 23 November 2026 (user decision, Mathis: "Alle Empfehlungen"
+on Weatherfold IOS-1, F7 a and approval A6). Public hosting under Apache-2.0 accepted, 3 December 2026 (user decision,
+Mathis: WP-9a, F1 a). The details (layout, versioning, `exactVersion` for apps) accepted, 4 December 2026, after
+Weatherfold's integration (WP-9b) ran without a change to the package (user decision, Mathis: WP-9a, F2; KIT-1, F1 a and
+F2 a).
 
 ## Context
 
@@ -14,18 +15,19 @@ verification and reconciliation rules would drift; `tearoom-android-kit` does no
 ## Decision
 
 - Shared Swift code of the tearoom.one iPhone apps lives in `~/Work/Projects/apps/tearoom-ios-kit`, public at
-  github.com/morja/tearoom-ios-kit under Apache-2.0 since 3 December 2026, like `tearoom-android-kit`. It starts with
-  one library, `TearoomUnlock` (ADR-0002); others join only with approval.
+  github.com/morja/tearoom-ios-kit under Apache-2.0 since 3 December 2026, like `tearoom-android-kit`. It started with
+  one library, `TearoomUnlock` (ADR-0002); others join only with approval (`TearoomReview`, ADR-0005).
 - The repository is one Swift package, `Package.swift` at the root, so a Git URL resolves it without a subpath.
   No external packages.
 - iOS 26 is the target, as in Dahlia and Weatherfold (IOS-1, F2 a). macOS 26 is declared only so `swift test` runs
   the pure rules on the Mac (ADR-0004).
 - Versions are Git tags `vMAJOR.MINOR.PATCH`, semantic: before 1.0 a minor step may change the API, a patch never.
-  The first is `v0.1.0`. Every tag gets a line in `CHANGELOG.md`.
-- Apps include it through XcodeGen as `url: https://github.com/morja/tearoom-ios-kit` with `from:` a tag, so a
-  fresh checkout of the app resolves it alone; Dahlia's public repository too. While a change to the kit is tested
-  in an app before it is tagged, the app may point at the local checkout (`path: ../../tearoom-ios-kit` from its
-  `ios/` folder) and goes back to the tag before it is committed.
+  The first is `v0.1.0`. Every tag gets a line in `CHANGELOG.md`. A pushed tag is never moved.
+- Apps include it through XcodeGen as `url: https://github.com/morja/tearoom-ios-kit` with `exactVersion:` a tag,
+  so a fresh checkout of the app resolves it alone and builds exactly that version, also Dahlia's public repository;
+  a new kit version reaches an app only when the app changes its pin (Weatherfold WP-9b, KIT-1 F2). While a change
+  to the kit is tested in an app before it is tagged, the app may point at the local checkout (`path:
+  ../../tearoom-ios-kit` from its `ios/` folder) and goes back to the tag before it is committed.
 
 ## Consequences
 

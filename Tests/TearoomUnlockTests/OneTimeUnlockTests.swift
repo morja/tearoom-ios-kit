@@ -173,7 +173,7 @@ final class OneTimeUnlockTests: StoreKitTestCase {
     ///
     /// At Apple a declined request creates no transaction. StoreKitTest (Xcode 27.2, iOS 27.2 simulators) records the
     /// declined transaction as failed but, within about a second, passes it on through StoreKit 2 as a verified
-    /// entitlement without revocation, so a store that only reads StoreKit unlocks (v0.1.1 report, KIT-1). The kit
+    /// entitlement without revocation, so a store that only reads StoreKit unlocks (report KIT-1). The kit
     /// follows StoreKit's verified entitlement on purpose and gets no workaround; the unlock is an expected, non-strict
     /// failure so the check stays green and passes again once StoreKitTest behaves like the App Store.
     func testADeclinedAskToBuyNeverUnlocks() async throws {

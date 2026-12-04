@@ -6,12 +6,12 @@ tag. Decisions live in [docs/adr/](docs/adr/README.md); read them before changin
 
 ## Libraries
 
-- `TearoomUnlock` (0.1.1) – one permanent one-time purchase (a non-consumable) through StoreKit 2:
+- `TearoomUnlock` (0.2.0) – one permanent one-time purchase (a non-consumable) through StoreKit 2:
   `OneTimeUnlock` (the flow: updates from app start, finishing, the check on every return to the foreground,
   restore through `AppStore.sync()`, buy, price), `UnlockState` with `UnlockMessage` and `PriceProblem` (codes, no
   text), the pure rules in `UnlockPolicy`, `UnlockTransaction`. Storage, App Group, texts and widget rules are the
-  app's (ADR-0002). ADR-0002 to 0004 accepted.
-- `TearoomReview` (0.1.1) – when to ask for an App Store rating: `ReviewPolicy` and `ReviewRecord`, pure, the one
+  app's (ADR-0002). ADR-0001 to 0004 accepted.
+- `TearoomReview` (0.2.0) – when to ask for an App Store rating: `ReviewPolicy` and `ReviewRecord`, pure, the one
   rule of every app (ADR-0005). Storage, the prompt and the review row are the app's.
 
 ## Rules
