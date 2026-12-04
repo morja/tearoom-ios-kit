@@ -1,7 +1,8 @@
 # ADR-0002 · `TearoomUnlock`: the purchase flow in the kit, storage, text and widgets in the app
 
-Status: proposed, 3 December 2026 (scope from Weatherfold IOS-1 section 6, F7 a and IOS-2 point 17; names and the
-split below chosen in WP-9a).
+Status: accepted, 4 December 2026 (Weatherfold WP-9b ran without a change to the package, the condition of WP-9a F2; the
+declined Ask to Buy is StoreKitTest's, KIT-1). Proposed 3 December 2026 (scope from Weatherfold IOS-1 section 6, F7 a
+and IOS-2 point 17; names and the split below chosen in WP-9a).
 
 ## Context
 
@@ -25,7 +26,9 @@ finishing, the race between a check and a grant, a revocation arriving while Sto
   - restore is explicit through `AppStore.sync()`; a sync that went through without a purchase removes it, one that
     failed changes nothing;
   - Ask to Buy and other pending purchases set `pending` until a grant arrives (as in Dahlia: no StoreKit API says
-    that a request was declined);
+    that a request was declined)
+    a declined request stays pending until the next check; StoreKitTest's habit of passing a declined request on as a
+    verified entitlement is not worked around, because the App Store creates no transaction for it (KIT-1);
   - a refund or a family share taken back removes the purchase, unless another valid entitlement remains;
   - offline, and while StoreKit knows nothing, the last verified state stays.
 - The app owns storage and passes the last verified value in: `OneTimeUnlock(productID:lastVerified:)`. It mirrors

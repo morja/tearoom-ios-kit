@@ -1,6 +1,7 @@
 # ADR-0004 · Rules on the Mac, the StoreKit flow in the iOS simulator
 
-Status: proposed, 3 December 2026.
+Status: accepted, 4 December 2026 (Weatherfold WP-9b ran without a change to the package, the condition of WP-9a F2; the
+declined Ask to Buy is StoreKitTest's, KIT-1). Proposed 3 December 2026.
 
 ## Context
 

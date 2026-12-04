@@ -6,6 +6,7 @@ Apache License 2.0, see [LICENSE](LICENSE).
 | Library | What it does |
 |---|---|
 | `TearoomUnlock` | One permanent one-time purchase (a non-consumable) through StoreKit 2 |
+| `TearoomReview` | When to ask for an App Store rating: the one rule of every app |
 
 Decisions: [docs/adr/](docs/adr/README.md). Changes: [CHANGELOG.md](CHANGELOG.md). Rules for agents:
 [AGENTS.md](AGENTS.md).
@@ -63,6 +64,8 @@ targets:
     dependencies:
       - package: TearoomIOSKit
         product: TearoomUnlock
+      - package: TearoomIOSKit
+        product: TearoomReview
 ```
 
 To try an untagged change of the kit in an app, point the package at the local checkout for that run
@@ -93,6 +96,27 @@ final class Pro {
 
 A debug build that counts as Pro stays the app's: `unlocked = unlock.state.purchased || debugPro`.
 
+## TearoomReview
+
+The rating rule of every app (tearoom-android-kit ADR-0006), moved from Dahlia (ADR-0005): ask the first time once
+the app was opened on 10 different days over at least 7, then after 90 days and 30 more opening days, later after a
+year and 30 opening days, never twice for the same build. Pure Foundation, no StoreKit.
+
+```swift
+import TearoomReview
+
+let today = ReviewPolicy.day()                                  // the local calendar day as a number
+record = ReviewPolicy.opened(record, today: today)              // on every return to the foreground
+if ReviewPolicy.due(record, today: today, build: build) {       // at a calm moment
+    record = ReviewPolicy.asked(record, build: build, today: today)
+    AppStore.requestReview(in: scene)                           // the app's call
+}
+```
+
+`ReviewRecord` is `Codable` with the keys of Dahlia's and Weatherfold's earlier copies, so a stored record decodes
+unchanged. Where it is stored, the build number, the calm moment, the "Rate the app" row and debug switches stay in
+the app.
+
 ## Switching Dahlia
 
 Dahlia keeps its own `ProStore` and `ProPolicy` for now (ADR-0001). A separate change in Dahlia would:
@@ -108,6 +132,8 @@ Dahlia keeps its own `ProStore` and `ProPolicy` for now (ADR-0001). A separate c
 - Move `DahliaStoreTests` to what is left: the mirroring into the cache and the flag. The StoreKit cases and the
   rules now run here; Dahlia's `Config/Dahlia.storekit` stays for the scheme's Run action.
 - Dahlia's repository is public; with the kit's URL and tag, an outside clone resolves the package on its own.
+- The rating rule: link `TearoomReview`, delete `ReviewPolicy.swift` and `ReviewPolicyTests` (in `TourTests.swift`),
+  and let `ReviewPrompt.today` call `ReviewPolicy.day(of:calendar:)`. Stored records decode unchanged.
 
 ## Checks
 
@@ -119,5 +145,5 @@ scripts/check
 scripts/check-full
 ```
 
-`scripts/check` builds and runs the pure rules on the Mac. `scripts/check-full` adds the StoreKit flow tests,
+`scripts/check` builds and runs the pure rules (`UnlockPolicyTests`, `ReviewPolicyTests`) on the Mac. `scripts/check-full` adds the StoreKit flow tests,
 hosted in an empty app (`TestHost/`) on an already booted iOS simulator (ADR-0004).

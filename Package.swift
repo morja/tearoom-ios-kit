@@ -8,6 +8,7 @@ let package = Package(
     platforms: [.iOS(.v26), .macOS(.v26)],
     products: [
         .library(name: "TearoomUnlock", targets: ["TearoomUnlock"]),
+        .library(name: "TearoomReview", targets: ["TearoomReview"]),
     ],
     targets: [
         // One permanent one-time purchase through StoreKit 2: the rules and the flow, no storage, no text (ADR-0002).
@@ -21,5 +22,9 @@ let package = Package(
             path: "Tests/TearoomUnlockTests",
             exclude: ["Unlock.storekit"]
         ),
+
+        // When to ask for a rating: the one rule of every app, pure, no StoreKit, no storage, no text (ADR-0005).
+        .target(name: "TearoomReview", path: "Sources/TearoomReview"),
+        .testTarget(name: "TearoomReviewTests", dependencies: ["TearoomReview"], path: "Tests/TearoomReviewTests"),
     ]
 )

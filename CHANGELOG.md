@@ -1,5 +1,15 @@
 # Changelog
 
+## v0.1.1 · 4 December 2026
+
+- `TearoomReview`: the rating rule of every app (`ReviewPolicy`, `ReviewRecord`, `ReviewPolicy.day(of:calendar:)`),
+  moved from Dahlia's `ReviewPolicy` with its tests and unchanged thresholds (Weatherfold WP-5 finding 7, ADR-0005).
+  Stored records of the earlier copies decode unchanged.
+- `TearoomUnlock` unchanged. The test of a declined Ask to Buy is an expected, non-strict failure: StoreKitTest passes
+  the declined request on as a verified entitlement, the App Store creates no transaction (Weatherfold WP-9b
+  finding 2, KIT-1).
+- ADR-0002 to 0004 accepted.
+
 ## v0.1.0 · 3 December 2026
 
 - `TearoomUnlock`: one permanent one-time purchase through StoreKit 2, moved from Dahlia's `ProStore` and

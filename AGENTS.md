@@ -6,11 +6,13 @@ tag. Decisions live in [docs/adr/](docs/adr/README.md); read them before changin
 
 ## Libraries
 
-- `TearoomUnlock` (0.1.0) – one permanent one-time purchase (a non-consumable) through StoreKit 2:
+- `TearoomUnlock` (0.1.1) – one permanent one-time purchase (a non-consumable) through StoreKit 2:
   `OneTimeUnlock` (the flow: updates from app start, finishing, the check on every return to the foreground,
   restore through `AppStore.sync()`, buy, price), `UnlockState` with `UnlockMessage` and `PriceProblem` (codes, no
   text), the pure rules in `UnlockPolicy`, `UnlockTransaction`. Storage, App Group, texts and widget rules are the
-  app's (ADR-0002).
+  app's (ADR-0002). ADR-0002 to 0004 accepted.
+- `TearoomReview` (0.1.1) – when to ask for an App Store rating: `ReviewPolicy` and `ReviewRecord`, pure, the one
+  rule of every app (ADR-0005). Storage, the prompt and the review row are the app's.
 
 ## Rules
 
@@ -20,7 +22,7 @@ tag. Decisions live in [docs/adr/](docs/adr/README.md); read them before changin
 4. No external packages, no SwiftUI or UIKit beyond the foreground notification. iOS 26; macOS only for `swift test`.
 5. Approval needed for new libraries, new dependencies and any deviation from an ADR. Stop rule: record the question
    in `docs/APPROVALS.md` and continue elsewhere.
-6. Behaviour changes need a test: a rule in `UnlockPolicyTests`, the flow at the StoreKit boundary in
+6. Behaviour changes need a test: a rule in `UnlockPolicyTests` or `ReviewPolicyTests`, the flow at the StoreKit boundary in
    `OneTimeUnlockTests` or `FamilySharingTests` (StoreKitTest, hosted in `TestHost/`, ADR-0004). The family seam
    (`EntitlementReading`) stays internal (ADR-0003).
 7. Every change that alters the API or behaviour gets a tag (`vMAJOR.MINOR.PATCH`, ADR-0001) and a line in
@@ -31,7 +33,7 @@ tag. Decisions live in [docs/adr/](docs/adr/README.md); read them before changin
 
 ## Checks
 
-- `scripts/check` – build and the pure rules on the Mac (`swift test`), in the Git hook.
+- `scripts/check` – build and the pure rules (unlock and review) on the Mac (`swift test`), in the Git hook.
 - `scripts/check-full` – the above plus the StoreKit flow tests on a booted iOS simulator, before every tag.
 
 Committing, merging and pushing follow the global rules. The repository is public: a pushed tag is a release that
