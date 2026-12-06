@@ -199,6 +199,49 @@ final class OneTimeUnlockTests: StoreKitTestCase {
         }
     }
 
+    /// A declined Ask to Buy frees the button at the next check (REV-6 KT3: before, only a restart did). At Apple a
+    /// declined request leaves StoreKit with no entitlement; StoreKitTest's own decline hands one on (KIT-1), so the
+    /// reader here reports what the App Store would: nothing. An approval that still comes later unlocks.
+    func testADeclinedAskToBuyFreesTheButtonAtTheNextCheck() async throws {
+        session.askToBuyEnabled = true
+        let store = makeStore(reader: NoEntitlements())
+        store.start()
+        await store.startup?.value
+        await store.buy()
+        XCTAssertTrue(store.state.pending)
+        XCTAssertFalse(store.state.canBuy)
+
+        // The return to the app after the parent said no.
+        await store.refresh()
+        XCTAssertFalse(store.state.pending, "no purchase after the check: no longer waiting")
+        XCTAssertFalse(store.state.purchased)
+        XCTAssertTrue(store.state.canBuy, "a new tap sends a new request")
+        XCTAssertNil(store.state.message, "no \"waiting for approval\" next to an enabled button")
+
+        // The parent approves the first request after all: the update still unlocks.
+        await storeKitCaughtUp()
+        let waiting = try XCTUnwrap(proTransaction())
+        try session.approveAskToBuyTransaction(identifier: waiting.identifier)
+        let unlocked = await eventually { store.state.purchased && store.state.message == .unlocked }
+        XCTAssertTrue(unlocked)
+    }
+
+    /// Restore while a request waits for approval says so instead of "not found" and keeps the request pending, as on
+    /// Android (REV-6 KT3).
+    func testRestoreWhileAskToBuyIsPendingSaysPending() async throws {
+        session.askToBuyEnabled = true
+        let store = makeStore(reader: NoEntitlements())
+        await store.loadPrice()
+        await store.buy()
+        XCTAssertTrue(store.state.pending)
+
+        await store.restore()
+        XCTAssertEqual(store.state.message, .pending)
+        XCTAssertTrue(store.state.pending)
+        XCTAssertFalse(store.state.purchased)
+        XCTAssertFalse(store.state.busy)
+    }
+
     func testAPurchaseWithABadSignatureNeverUnlocks() async throws {
         try await session.setSimulatedError(.verification(.invalidSignature), forAPI: .verification)
         let store = makeStore()
@@ -331,6 +374,12 @@ final class OneTimeUnlockTests: StoreKitTestCase {
 @Observable
 private final class Mirror {
     var states: [UnlockState] = []
+}
+
+/// StoreKit as the App Store leaves it after a declined Ask to Buy: no entitlement, no transaction.
+private struct NoEntitlements: EntitlementReading {
+    func currentEntitlements(for productID: String) async -> [UnlockTransaction] { [] }
+    func latest(for productID: String) async -> UnlockTransaction? { nil }
 }
 
 #endif

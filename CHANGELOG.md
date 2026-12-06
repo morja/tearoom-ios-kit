@@ -1,5 +1,12 @@
 # Changelog
 
+## Unreleased
+
+- `TearoomUnlock`: a declined Ask to Buy no longer locks the buy button until the app restarts. `refresh()` (every
+  return to the foreground, a purchase screen that opens) ends a wait it found and that is still without a purchase,
+  and clears the "pending" message with it; an approval that comes later still unlocks. Restore while a purchase waits
+  reports `pending` instead of `notFound`, as the Android kit does (REV-6 KT3, ADR-0002 clarified).
+
 ## v0.2.0 · 4 December 2026
 
 - `TearoomReview`: the rating rule of every app (`ReviewPolicy`, `ReviewRecord`, `ReviewPolicy.day(of:calendar:)`),

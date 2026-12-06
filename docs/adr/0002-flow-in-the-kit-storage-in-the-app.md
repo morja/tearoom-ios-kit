@@ -27,7 +27,9 @@ finishing, the race between a check and a grant, a revocation arriving while Sto
     failed changes nothing;
   - Ask to Buy and other pending purchases set `pending` until a grant arrives (as in Dahlia: no StoreKit API says
     that a request was declined)
-    a declined request stays pending until the next check; StoreKitTest's habit of passing a declined request on as a
+    a declined request stays pending until the next check (`refresh()`: every return to the foreground and a purchase
+    screen that opens; added 6 December 2026, REV-6 KT3: before, only a restart cleared it), and a restore meanwhile
+    reports `pending`, not `notFound`, as the Android kit does; StoreKitTest's habit of passing a declined request on as a
     verified entitlement is not worked around, because the App Store creates no transaction for it (KIT-1);
   - a refund or a family share taken back removes the purchase, unless another valid entitlement remains;
   - offline, and while StoreKit knows nothing, the last verified state stays.

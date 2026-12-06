@@ -14,7 +14,8 @@ import UIKit
 ///   entitlement and loads the price. Call it once at app launch, before the first scene.
 /// - Every return to the foreground reads the entitlement again (`refresh()`, also called on its own on iOS).
 /// - Restoring asks the App Store explicitly (`AppStore.sync()`).
-/// - Ask to Buy is pending until approved.
+/// - Ask to Buy is pending until approved, or until the next return to the foreground finds no purchase (a declined
+///   request creates no transaction).
 /// - A refund or a family share taken back removes the purchase, unless another valid entitlement remains.
 /// - Offline, the last verified state stays.
 ///
@@ -32,6 +33,10 @@ public final class OneTimeUnlock {
     /// Counts grants from transactions, so a check that started before one cannot take it back
     /// (`UnlockPolicy.mayRemove`).
     @ObservationIgnored private(set) var grants = 0
+
+    /// Counts purchases that turned pending, so a `refresh()` only ends the wait it saw when it started, never a newer
+    /// one (two overlapping checks, a new tap in between).
+    @ObservationIgnored private var pendingAttempts = 0
 
     @ObservationIgnored private let reader: any EntitlementReading
     @ObservationIgnored private var product: Product?
@@ -113,8 +118,23 @@ public final class OneTimeUnlock {
 
     /// Reads the entitlement again, and the price if it is missing. Runs on its own on every return to the foreground
     /// (iOS); an app may call it too, for example when its purchase screen opens.
+    ///
+    /// A purchase that was already pending when the check started and is still not there afterwards is no longer
+    /// treated as pending: no StoreKit API reports a declined Ask to Buy, so the button works again and a new tap sends a
+    /// new request. An approval that comes later still unlocks through `Transaction.updates`. A purchase that turns
+    /// pending while this check runs is left alone.
     public func refresh() async {
+        let waitingFor = state.pending ? pendingAttempts : nil
         await check()
+
+        if let waitingFor, waitingFor == pendingAttempts, state.pending, !state.purchased {
+            update {
+                $0.pending = false
+                // "Waiting for approval" would now contradict the enabled button.
+                if $0.message == .pending { $0.message = nil }
+            }
+        }
+
         if product == nil { await loadPrice() }
     }
 
@@ -252,6 +272,9 @@ public final class OneTimeUnlock {
                 }
 
             case .pending:
+                // An approval may already have arrived through the updates before the sheet returned.
+                guard !state.purchased else { break }
+                pendingAttempts += 1
                 update { $0.pending = true }
                 post(.pending)
 
@@ -280,7 +303,8 @@ public final class OneTimeUnlock {
     }
 
     /// "Restore purchase": asks the App Store (it may ask to sign in), then reads the entitlement as confirmed. An
-    /// App Store that cannot be reached changes nothing.
+    /// App Store that cannot be reached changes nothing. While a purchase waits for approval it says so instead of
+    /// "not found", as the Android kit does, and the purchase stays pending until the next `refresh()`.
     public func restore() async {
         guard !state.busy else { return }
 
@@ -296,7 +320,13 @@ public final class OneTimeUnlock {
         }
 
         await check(confirmed: true)
-        post(state.purchased ? .activeHere : .notFound)
+        if state.purchased {
+            post(.activeHere)
+        } else if state.pending {
+            post(.pending)
+        } else {
+            post(.notFound)
+        }
     }
 
     /// The app has shown the message.
