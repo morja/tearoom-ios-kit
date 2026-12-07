@@ -2,7 +2,8 @@
 
 /// Why no price can be shown.
 public enum PriceProblem: Equatable, Sendable {
-    /// Purchases are turned off on this device (Screen Time): `AppStore.canMakePayments` is false.
+    /// Purchases are turned off on this device (Screen Time): `AppStore.canMakePayments` is false. Disables the buy
+    /// button also while a price from before is still shown.
     case purchasesNotAllowed
 
     /// The App Store answered without the product.
@@ -26,7 +27,8 @@ public enum UnlockMessage: Equatable, Sendable {
     /// Restore: the App Store knows no purchase for this Apple Account (it may belong to another one).
     case notFound
 
-    /// Restore: the App Store could not be asked; the last verified state stays.
+    /// Restore: the App Store could not be asked, or its answer could not be verified (a signature that does not
+    /// check out); the last verified state stays.
     case storeUnreachable
 
     /// The App Store did not open its purchase sheet (offline, not offered in this storefront).
@@ -65,6 +67,12 @@ public struct UnlockState: Equatable, Sendable {
 
     /// Whether a buy button is enabled.
     public var canBuy: Bool {
-        UnlockPolicy.canBuy(hasPrice: price != nil, busy: busy, pending: pending, purchased: purchased)
+        UnlockPolicy.canBuy(
+            hasPrice: price != nil,
+            busy: busy,
+            pending: pending,
+            purchased: purchased,
+            purchasesAllowed: priceProblem != .purchasesNotAllowed
+        )
     }
 }

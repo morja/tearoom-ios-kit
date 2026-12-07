@@ -16,7 +16,9 @@ public enum UnlockPolicy {
     /// - A verified entitlement unlocks, unless Apple reported that same purchase as revoked (StoreKit's entitlement
     ///   list can lag a moment behind the revocation it has just sent).
     /// - A verified revoked transaction otherwise removes the purchase: a refund, or a family share taken back.
-    /// - A sync that went through without either removes it (the purchase belongs to another Apple Account).
+    /// - A sync that went through without either removes it (the purchase belongs to another Apple Account), unless
+    ///   StoreKit holds the product only with a signature that does not check out: that check failed, it found no
+    ///   missing purchase (`unverifiable`).
     /// - Otherwise nothing is known (offline, StoreKit's cache not filled yet): the last verified value stays.
     public static func purchasedAfterCheck(
         cached: Bool,
@@ -32,8 +34,15 @@ public enum UnlockPolicy {
             return true
         }
         if !revoked.isEmpty { return false }
-        if confirmed { return false }
+        if confirmed, !unverifiable(entitlements: entitlements, productID: productID) { return false }
         return cached
+    }
+
+    /// StoreKit holds an entitlement of the product, but none whose signature checks out: the answer cannot be trusted
+    /// either way, so it neither unlocks nor removes, and a restore says the App Store could not confirm it.
+    public static func unverifiable(entitlements: [UnlockTransaction], productID: String) -> Bool {
+        let own = entitlements.filter { $0.productID == productID && !$0.revoked }
+        return !own.isEmpty && !own.contains { $0.verified }
     }
 
     /// What one transaction from `Transaction.updates`, `Transaction.unfinished` or a purchase means.
@@ -57,8 +66,15 @@ public enum UnlockPolicy {
         grantsWhenCheckStarted == grantsNow
     }
 
-    /// Whether a buy button is enabled: a price, nothing running, nothing pending, not owned.
-    public static func canBuy(hasPrice: Bool, busy: Bool, pending: Bool, purchased: Bool) -> Bool {
-        hasPrice && !busy && !pending && !purchased
+    /// Whether a buy button is enabled: a price, purchases allowed on the device (Screen Time), nothing running, nothing
+    /// pending, not owned. A price loaded before purchases were turned off does not enable it.
+    public static func canBuy(
+        hasPrice: Bool,
+        busy: Bool,
+        pending: Bool,
+        purchased: Bool,
+        purchasesAllowed: Bool = true
+    ) -> Bool {
+        hasPrice && purchasesAllowed && !busy && !pending && !purchased
     }
 }

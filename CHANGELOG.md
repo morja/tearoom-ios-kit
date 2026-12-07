@@ -1,7 +1,17 @@
 # Changelog
 
-## Unreleased
+## v0.2.1 · 7 December 2026
 
+- `TearoomUnlock`: checks run one after another. Before, a check that had read a valid entitlement before a refund
+  could unlock again after the refund's own check had removed it, and an older empty answer could remove what a newer
+  check had found. A restore's check also protects a grant that arrives during `AppStore.sync()` (REV-6, Codex point 3).
+- `TearoomUnlock`: a new App Store region loads the price again, live through `Storefront.updates` and at the next
+  `refresh()`; the price in the old currency goes meanwhile. Purchases turned off (Screen Time) disable the buy button
+  at every `refresh()` and before a purchase, also while a price from before is shown (`canBuy`, new
+  `UnlockPolicy.canBuy(…, purchasesAllowed:)` with a default) (REV-6, point 4).
+- `TearoomUnlock`: a restore whose sync went through but whose entitlement fails Apple's signature check keeps the last
+  verified state and reports `storeUnreachable` instead of removing the purchase with `notFound`
+  (`UnlockPolicy.unverifiable`) (REV-6, point 5).
 - `TearoomUnlock`: a declined Ask to Buy no longer locks the buy button until the app restarts. `refresh()` (every
   return to the foreground, a purchase screen that opens) ends a wait it found and that is still without a purchase,
   and clears the "pending" message with it; an approval that comes later still unlocks. Restore while a purchase waits

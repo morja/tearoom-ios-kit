@@ -17,7 +17,9 @@ import UIKit
 /// - Ask to Buy is pending until approved, or until the next return to the foreground finds no purchase (a declined
 ///   request creates no transaction).
 /// - A refund or a family share taken back removes the purchase, unless another valid entitlement remains.
-/// - Offline, the last verified state stays.
+/// - Checks run one after another, so an older check never overwrites a newer answer (REV-6).
+/// - A new store region loads the price again; purchases turned off disable the buy button (REV-6).
+/// - Offline, and while StoreKit's answer cannot be verified, the last verified state stays.
 ///
 /// The app mirrors `state` (observable, or `states()` as a stream), persists `state.purchased` where it likes and
 /// passes it back as `lastVerified` at the next launch.
@@ -41,7 +43,14 @@ public final class OneTimeUnlock {
     @ObservationIgnored private let reader: any EntitlementReading
     @ObservationIgnored private var product: Product?
     @ObservationIgnored private var listener: Task<Void, Never>?
+    @ObservationIgnored private var storefrontListener: Task<Void, Never>?
     @ObservationIgnored private var foreground: (any NSObjectProtocol)?
+
+    /// The store region the loaded product and price belong to (`Storefront.id`).
+    @ObservationIgnored private var storefrontID: String?
+
+    /// The last check asked for; the next one waits for it, so checks never overlap.
+    @ObservationIgnored private var checking: Task<Bool, Never>?
 
     /// The start's sweep of unfinished transactions, the entitlement check and the price (the tests wait for it).
     @ObservationIgnored private(set) var startup: Task<Void, Never>?
@@ -94,6 +103,7 @@ public final class OneTimeUnlock {
     public func start() {
         guard listener == nil else { return }
         listen()
+        listenToStorefront()
         observeForeground()
         startup = Task { [weak self] in
             for await result in Transaction.unfinished {
@@ -108,6 +118,8 @@ public final class OneTimeUnlock {
     public func stop() {
         listener?.cancel()
         listener = nil
+        storefrontListener?.cancel()
+        storefrontListener = nil
         startup?.cancel()
 
         #if canImport(UIKit)
@@ -116,8 +128,9 @@ public final class OneTimeUnlock {
         #endif
     }
 
-    /// Reads the entitlement again, and the price if it is missing. Runs on its own on every return to the foreground
-    /// (iOS); an app may call it too, for example when its purchase screen opens.
+    /// Reads the entitlement again, and the price if it is missing, purchases were turned off before, or the store region
+    /// changed. Runs on its own on every return to the foreground (iOS); an app may call it too, for example when its
+    /// purchase screen opens.
     ///
     /// A purchase that was already pending when the check started and is still not there afterwards is no longer
     /// treated as pending: no StoreKit API reports a declined Ask to Buy, so the button works again and a new tap sends a
@@ -135,13 +148,22 @@ public final class OneTimeUnlock {
             }
         }
 
-        if product == nil { await loadPrice() }
+        await updatePrice()
     }
 
     func listen() {
         listener = Task { [weak self] in
             for await result in Transaction.updates {
                 await self?.receive(result)
+            }
+        }
+    }
+
+    /// A change of the App Store region while the app runs (the account's country changed in the settings).
+    func listenToStorefront() {
+        storefrontListener = Task { [weak self] in
+            for await storefront in Storefront.updates {
+                await self?.storefrontChanged(to: storefront.id)
             }
         }
     }
@@ -190,9 +212,28 @@ public final class OneTimeUnlock {
 
     /// Reads StoreKit's entitlements and the latest transaction (both work offline from StoreKit's own signed cache),
     /// with the revoked transaction an update `reported`; `confirmed` after a sync that went through. A removal is
-    /// applied only if no grant arrived meanwhile.
-    func check(confirmed: Bool = false, reported: UnlockTransaction? = nil) async {
-        let startedAt = grants
+    /// applied only if no grant arrived since `grantsBefore` (by default: since the call).
+    ///
+    /// Checks run one after another in the order they were asked for. Two overlapping checks could otherwise finish in
+    /// the wrong order: one that read a valid entitlement before a refund would unlock again after the refund's own
+    /// check had removed it, and an older empty answer would remove what a newer check had found (REV-6).
+    ///
+    /// Returns false when StoreKit's answer could not be verified (`UnlockPolicy.unverifiable`).
+    @discardableResult
+    func check(confirmed: Bool = false, reported: UnlockTransaction? = nil, grantsBefore: Int? = nil) async -> Bool {
+        let startedAt = grantsBefore ?? grants
+        let previous = checking
+        let task = Task { @MainActor [weak self] () -> Bool in
+            _ = await previous?.value
+            guard let self else { return false }
+            return await self.read(confirmed: confirmed, reported: reported, checkStartedAt: startedAt)
+        }
+        checking = task
+        return await task.value
+    }
+
+    /// One check's reading and its result; only `check` calls it, so readings never overlap.
+    private func read(confirmed: Bool, reported: UnlockTransaction?, checkStartedAt: Int) async -> Bool {
         let entitlements = await reader.currentEntitlements(for: productID)
         let latest = await reader.latest(for: productID)
         let next = UnlockPolicy.purchasedAfterCheck(
@@ -202,7 +243,8 @@ public final class OneTimeUnlock {
             confirmed: confirmed,
             productID: productID
         )
-        apply(next, checkStartedAt: startedAt)
+        apply(next, checkStartedAt: checkStartedAt)
+        return !UnlockPolicy.unverifiable(entitlements: entitlements, productID: productID)
     }
 
     /// The result of a check that started when `grants` was `checkStartedAt`.
@@ -231,8 +273,11 @@ public final class OneTimeUnlock {
         defer { update { $0.loadingPrice = false } }
 
         do {
+            // The region before the request: a change during it loads again (`storefrontChanged`).
+            let region = await Storefront.current?.id
             if let found = try await Product.products(for: [productID]).first {
                 product = found
+                storefrontID = region
                 update {
                     $0.price = found.displayPrice
                     $0.priceProblem = nil
@@ -245,6 +290,31 @@ public final class OneTimeUnlock {
         }
     }
 
+    /// The price part of `refresh()`: loads the product when it is missing or purchases were off before, and again
+    /// when the store region changed; turned-off purchases disable the button at once.
+    private func updatePrice() async {
+        guard AppStore.canMakePayments else {
+            update { $0.priceProblem = .purchasesNotAllowed }
+            return
+        }
+        if product == nil || state.priceProblem == .purchasesNotAllowed {
+            await loadPrice()
+            return
+        }
+        if let region = await Storefront.current?.id, region != storefrontID {
+            await storefrontChanged(to: region)
+        }
+    }
+
+    /// A new App Store region: the product and its price in the old currency are dropped and loaded again. Until the
+    /// new price is there the button stays off; a store that cannot be reached says so as `storeUnreachable`.
+    func storefrontChanged(to region: String) async {
+        guard region != storefrontID, product != nil || state.price != nil else { return }
+        product = nil
+        update { $0.price = nil }
+        await loadPrice()
+    }
+
     // MARK: - Buy and restore
 
     /// Buys the product once a price is known. `purchase` runs the App Store's sheet: by default
@@ -254,6 +324,11 @@ public final class OneTimeUnlock {
         using purchase: @MainActor (Product) async throws -> Product.PurchaseResult = { try await $0.purchase() }
     ) async {
         guard let product, state.canBuy else { return }
+        // Purchases may have been turned off (Screen Time) since the price loaded.
+        guard AppStore.canMakePayments else {
+            update { $0.priceProblem = .purchasesNotAllowed }
+            return
+        }
 
         update { $0.busy = true }
         defer { update { $0.busy = false } }
@@ -303,14 +378,17 @@ public final class OneTimeUnlock {
     }
 
     /// "Restore purchase": asks the App Store (it may ask to sign in), then reads the entitlement as confirmed. An
-    /// App Store that cannot be reached changes nothing. While a purchase waits for approval it says so instead of
-    /// "not found", as the Android kit does, and the purchase stays pending until the next `refresh()`.
+    /// App Store that cannot be reached, or an answer whose signature does not check out, changes nothing and says
+    /// `storeUnreachable`. While a purchase waits for approval it says so instead of "not found", as the Android kit
+    /// does, and the purchase stays pending until the next `refresh()`. A grant that arrives during the sync is never
+    /// taken back by this restore's check.
     public func restore() async {
         guard !state.busy else { return }
 
         update { $0.busy = true }
         defer { update { $0.busy = false } }
 
+        let grantsBefore = grants
         do {
             try await AppStore.sync()
         } catch {
@@ -319,8 +397,10 @@ public final class OneTimeUnlock {
             return
         }
 
-        await check(confirmed: true)
-        if state.purchased {
+        let answered = await check(confirmed: true, grantsBefore: grantsBefore)
+        if !answered {
+            post(.storeUnreachable)
+        } else if state.purchased {
             post(.activeHere)
         } else if state.pending {
             post(.pending)

@@ -22,7 +22,9 @@ in (ADR-0002):
 - Restore asks the App Store explicitly through `AppStore.sync()`.
 - Ask to Buy counts as pending.
 - A refund or a revoked Family Sharing removes the purchase, unless another valid entitlement remains.
-- Offline, the last verified state stays.
+- Checks run one after another, so an older check never overwrites a newer answer.
+- A new App Store region loads the price again; purchases turned off (Screen Time) disable the buy button.
+- Offline, and when StoreKit's answer fails Apple's signature check, the last verified state stays.
 - `state` is observable, and `states()` is a stream the app can mirror.
 
 Storage, App Group, texts and widget rules stay in the app.
@@ -58,7 +60,7 @@ Button(unlock.state.price ?? "…") {
 packages:
   TearoomIOSKit:
     url: https://github.com/morja/tearoom-ios-kit
-    exactVersion: 0.2.0   # pin one tag (ADR-0001)
+    exactVersion: 0.2.1   # pin one tag (ADR-0001)
 targets:
   MyApp:
     dependencies:

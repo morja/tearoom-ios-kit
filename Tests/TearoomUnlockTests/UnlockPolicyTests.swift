@@ -82,6 +82,21 @@ final class UnlockPolicyTests: XCTestCase {
         XCTAssertTrue(check(cached: false, [t(family: true)], confirmed: true))
     }
 
+    /// A sync that went through, but StoreKit holds the purchase only with a signature that does not check out: the
+    /// check failed, it did not find the purchase missing (REV-6). Nothing unlocks, nothing is removed.
+    func testAConfirmedSyncWithOnlyAnUnverifiableEntitlementKeepsTheLastVerifiedState() {
+        XCTAssertTrue(check(cached: true, [t(false)], confirmed: true))
+        XCTAssertFalse(check(cached: false, [t(false)], confirmed: true))
+        XCTAssertFalse(check(cached: true, [t(false)], latest: t(revoked: true), confirmed: true), "a verified refund still removes")
+    }
+
+    func testUnverifiable() {
+        XCTAssertTrue(UnlockPolicy.unverifiable(entitlements: [t(false)], productID: id))
+        XCTAssertFalse(UnlockPolicy.unverifiable(entitlements: [t(false), t()], productID: id), "one verified is enough")
+        XCTAssertFalse(UnlockPolicy.unverifiable(entitlements: [], productID: id))
+        XCTAssertFalse(UnlockPolicy.unverifiable(entitlements: [t(false, product: "other")], productID: id))
+    }
+
     func testUpdates() {
         XCTAssertEqual(UnlockPolicy.effect(of: t(), productID: id), .grant)
         XCTAssertEqual(UnlockPolicy.effect(of: t(family: true), productID: id), .grant)
@@ -103,5 +118,20 @@ final class UnlockPolicyTests: XCTestCase {
         XCTAssertFalse(UnlockPolicy.canBuy(hasPrice: true, busy: true, pending: false, purchased: false))
         XCTAssertFalse(UnlockPolicy.canBuy(hasPrice: true, busy: false, pending: true, purchased: false))
         XCTAssertFalse(UnlockPolicy.canBuy(hasPrice: true, busy: false, pending: false, purchased: true))
+        XCTAssertFalse(
+            UnlockPolicy.canBuy(hasPrice: true, busy: false, pending: false, purchased: false, purchasesAllowed: false),
+            "a price from before purchases were turned off does not enable the button"
+        )
+    }
+
+    /// The state's button follows the price problem: purchases turned off disable it with the old price still shown.
+    func testTheStatesButtonIsOffWhilePurchasesAreNotAllowed() {
+        var state = UnlockState(purchased: false)
+        state.price = "1,99 €"
+        XCTAssertTrue(state.canBuy)
+        state.priceProblem = .purchasesNotAllowed
+        XCTAssertFalse(state.canBuy)
+        state.priceProblem = .storeUnreachable
+        XCTAssertTrue(state.canBuy, "a known price stays usable while the store is briefly unreachable")
     }
 }

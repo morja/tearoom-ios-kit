@@ -40,6 +40,9 @@ class StoreKitTestCase: XCTestCase {
         try await session.setSimulatedError(nil, forAPI: .appStoreSync)
         try await session.setSimulatedError(nil, forAPI: .verification)
         session.askToBuyEnabled = false
+        // The region of the configuration file, only where a test changed it: setting it disturbs StoreKitTest's next
+        // purchases and refunds for a moment.
+        if session.storefront != "DEU" { session.storefront = "DEU" }
 
         // What a test left unfinished (another product, a bad signature) is finished, so no test starts with a
         // transaction waiting; a fresh install has none.

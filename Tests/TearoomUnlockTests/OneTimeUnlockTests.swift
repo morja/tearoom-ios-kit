@@ -12,7 +12,8 @@ import XCTest
 /// The flow against the local StoreKit configuration `Unlock.storekit` (1.99 €, Germany, Family Sharing on) with
 /// StoreKitTest: price, first purchase, reinstall, restore, a purchase from elsewhere, cancel, Ask to Buy approved and
 /// declined, a bad signature, another product, refund while running and at the next start, offline with and without
-/// a purchase, the race between a check and a grant, the state stream and the return to the foreground. Family
+/// a purchase, the race between a check and a grant, overlapping checks, a new store region, a restore whose answer
+/// cannot be verified, the state stream and the return to the foreground. Family
 /// Sharing has its own file (`FamilySharingTests`). Moved from Dahlia's `ProStoreTests` (Dahlia IOS-9, IOS-13).
 ///
 /// Each test starts from an empty transaction list, as a fresh install would.
@@ -342,6 +343,58 @@ final class OneTimeUnlockTests: StoreKitTestCase {
         XCTAssertNil(store.state.priceProblem)
     }
 
+    // MARK: - Store region
+
+    /// The App Store region changes while the app runs (REV-6): the price in the old currency goes and the new one is
+    /// loaded; before, a loaded product was never asked again.
+    func testANewStoreRegionLoadsThePriceAgain() async throws {
+        let store = makeStore()
+        store.start()
+        await store.startup?.value
+        XCTAssertTrue((store.state.price ?? "").contains("€"), "price \(store.state.price ?? "none")")
+
+        session.storefront = "USA"
+        let dollars = await eventually(10) { (store.state.price ?? "").contains("$") }
+        XCTAssertTrue(dollars, "price \(store.state.price ?? "none")")
+        XCTAssertFalse((store.state.price ?? "").contains("€"))
+        XCTAssertTrue(store.state.canBuy)
+    }
+
+    /// The same change found by the next return to the app, without the live listener.
+    func testTheNextCheckFindsANewStoreRegion() async throws {
+        let store = makeStore()
+        await store.refresh()
+        XCTAssertTrue((store.state.price ?? "").contains("€"), "price \(store.state.price ?? "none")")
+
+        session.storefront = "USA"
+        let changed = await eventually(10) { await Storefront.current?.countryCode == "USA" }
+        XCTAssertTrue(changed, "StoreKitTest switched the region")
+        await store.refresh()
+        XCTAssertTrue((store.state.price ?? "").contains("$"), "price \(store.state.price ?? "none")")
+    }
+
+    // MARK: - A restore whose answer cannot be verified
+
+    /// The sync went through, but StoreKit holds the purchase only with a signature that does not check out (REV-6):
+    /// that is a failed check, not a missing purchase. A stored purchase stays, nothing new unlocks, and the restore
+    /// says the App Store could not confirm it instead of "not found".
+    func testRestoreWithAnUnverifiableEntitlementKeepsTheStateAndSaysSo() async {
+        let reader = ScriptedReader()
+        let unsigned = UnlockTransaction(productID: Self.productID, verified: false, revoked: false, originalID: 1)
+        await reader.set(entitlements: [unsigned], latest: unsigned)
+
+        let owner = makeStore(lastVerified: true, reader: reader)
+        await owner.restore()
+        XCTAssertTrue(owner.state.purchased, "a failed check never removes")
+        XCTAssertEqual(owner.state.message, .storeUnreachable)
+        XCTAssertFalse(owner.state.busy)
+
+        let fresh = makeStore(lastVerified: false, reader: reader)
+        await fresh.restore()
+        XCTAssertFalse(fresh.state.purchased, "an unverifiable entitlement never unlocks")
+        XCTAssertEqual(fresh.state.message, .storeUnreachable)
+    }
+
     // MARK: - The race between a check and a grant
 
     func testACheckThatStartedBeforeAGrantCannotTakeItBack() async throws {
@@ -360,6 +413,56 @@ final class OneTimeUnlockTests: StoreKitTestCase {
         XCTAssertFalse(store.state.purchased, "a check after the grant may remove it")
     }
 
+    /// A check that read a valid entitlement before a refund must not unlock again after the refund's own check removed
+    /// it (REV-6). The reader holds the older check after its reading; the refund arrives meanwhile.
+    func testAnOlderCheckCannotUndoARefund() async {
+        let purchase = UnlockTransaction(productID: Self.productID, verified: true, revoked: false, originalID: 1)
+        let refunded = UnlockTransaction(productID: Self.productID, verified: true, revoked: true, originalID: 1)
+        let reader = ScriptedReader()
+        await reader.set(entitlements: [purchase], latest: purchase)
+        let store = makeStore(lastVerified: true, reader: reader)
+
+        // A return to the app: its check has read the valid entitlement and waits for the latest transaction.
+        await reader.holdNextLatest()
+        let older = Task { await store.check() }
+        let held = await eventually(5) { await reader.isHolding }
+        XCTAssertTrue(held)
+
+        // Apple reports the refund meanwhile; before the fix its check ran at once and removed the purchase.
+        await reader.set(entitlements: [], latest: refunded)
+        let refund = Task { await store.receive(refunded) {} }
+        try? await Task.sleep(for: .milliseconds(200))
+
+        await reader.release()
+        _ = await older.value
+        await refund.value
+        XCTAssertFalse(store.state.purchased, "the refund wins over the older check's valid entitlement")
+    }
+
+    /// An older empty answer must not remove what a newer check found (REV-6): a check's find does not count as a
+    /// grant, so only the order of the checks protects it.
+    func testAnOlderEmptyCheckCannotRemoveWhatANewerCheckFound() async {
+        let purchase = UnlockTransaction(productID: Self.productID, verified: true, revoked: false, originalID: 1)
+        let reader = ScriptedReader()
+        let store = makeStore(lastVerified: false, reader: reader)
+
+        // The start's check reads nothing yet and is held.
+        await reader.holdNextLatest()
+        let older = Task { await store.check() }
+        let held = await eventually(5) { await reader.isHolding }
+        XCTAssertTrue(held)
+
+        // StoreKit has the purchase now; a return to the app checks again.
+        await reader.set(entitlements: [purchase], latest: purchase)
+        let newer = Task { await store.check() }
+        try? await Task.sleep(for: .milliseconds(200))
+
+        await reader.release()
+        _ = await older.value
+        _ = await newer.value
+        XCTAssertTrue(store.state.purchased, "the newer check's entitlement stays")
+    }
+
     func testStartingTwiceListensOnce() async {
         let store = makeStore()
         store.start()
@@ -374,6 +477,41 @@ final class OneTimeUnlockTests: StoreKitTestCase {
 @Observable
 private final class Mirror {
     var states: [UnlockState] = []
+}
+
+/// StoreKit's answers as a test sets them. `holdNextLatest()` stops the next check after it has read the entitlements
+/// and before `latest` returns (with what it was when the check asked), so a test can let another check or an update
+/// overtake it; `release()` lets it finish.
+private actor ScriptedReader: EntitlementReading {
+    private var entitlements: [UnlockTransaction] = []
+    private var latestTransaction: UnlockTransaction?
+    private var holdNext = false
+    private var gate: CheckedContinuation<Void, Never>?
+
+    var isHolding: Bool { gate != nil }
+
+    func set(entitlements: [UnlockTransaction], latest: UnlockTransaction?) {
+        self.entitlements = entitlements
+        latestTransaction = latest
+    }
+
+    func holdNextLatest() { holdNext = true }
+
+    func release() {
+        gate?.resume()
+        gate = nil
+    }
+
+    func currentEntitlements(for productID: String) async -> [UnlockTransaction] { entitlements }
+
+    func latest(for productID: String) async -> UnlockTransaction? {
+        let seen = latestTransaction
+        if holdNext {
+            holdNext = false
+            await withCheckedContinuation { gate = $0 }
+        }
+        return seen
+    }
 }
 
 /// StoreKit as the App Store leaves it after a declined Ask to Buy: no entitlement, no transaction.

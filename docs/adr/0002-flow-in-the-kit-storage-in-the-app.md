@@ -24,7 +24,10 @@ finishing, the race between a check and a grant, a revocation arriving while Sto
     `UIApplication.willEnterForegroundNotification` itself (not `didBecomeActive`, which also fires after every
     closed system sheet), so an app cannot forget it; `refresh()` is public for a purchase screen that opens;
   - restore is explicit through `AppStore.sync()`; a sync that went through without a purchase removes it, one that
-    failed changes nothing;
+    failed changes nothing, and so does one whose entitlement fails Apple's signature check (it reports
+    `storeUnreachable`; added 7 December 2026, REV-6);
+  - checks run one after another, so an older check never overwrites a newer one's answer, and a new App Store region
+    loads the price again (added 7 December 2026, REV-6);
   - Ask to Buy and other pending purchases set `pending` until a grant arrives (as in Dahlia: no StoreKit API says
     that a request was declined)
     a declined request stays pending until the next check (`refresh()`: every return to the foreground and a purchase
